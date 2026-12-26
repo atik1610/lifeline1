@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import Stripe from 'stripe';
@@ -9,7 +8,6 @@ import { toNodeHandler } from 'better-auth/node';
 import { auth } from './auth.js';
 import { database } from './db.js';
 import { ensureBootstrapAdmin } from './admin-bootstrap.js';
-import { trustedClientOrigins } from './config.js';
 import donations from './routes/donations.js';
 import users from './routes/users.js';
 import funds from './routes/funds.js';
@@ -27,18 +25,9 @@ app.use(helmet({
   contentSecurityPolicy: false,
 }));
 
-app.use(cors({
-  origin(origin, callback) {
-    if (!origin || trustedClientOrigins.includes(origin.replace(/\/$/, ''))) {
-      callback(null, true);
-      return;
-    }
-    callback(new Error('This origin is not allowed to access Lifeline.'));
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+// This app is deployed with Vercel Services: frontend and API share one public origin.
+// Browser requests use the same-origin /api path, so Express CORS headers are not needed.
+// Keeping a fixed CORS allowlist here caused valid Vercel deployment aliases to be rejected.
 
 app.get('/api/health', async (_req, res) => {
   try {
